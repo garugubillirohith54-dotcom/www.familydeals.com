@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Deals | Smart Shopping Finds</title>
+<style>
+:root{--bg:#f5f6fa;--ink:#172033;--muted:#697386;--brand:#5b45d6;--brand2:#ec4899;--card:#fff;--line:#e5e8f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
+header{background:#111827;color:white;padding:18px max(5%,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{font-size:24px;font-weight:900;letter-spacing:-.7px}.logo span{color:#f9a8d4}
+nav{display:flex;gap:10px;align-items:center}button,.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--brand);color:white;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary{background:#293449}button.light{background:#f1efff;color:var(--brand)}button.danger{background:#dc3545}
+.hero{background:linear-gradient(115deg,#29205f,#6848ce 60%,#d94691);color:#fff;padding:54px max(5%,calc((100% - 1180px)/2)) 48px}
+.hero h1{font-size:clamp(32px,5vw,52px);margin:0 0 12px}.hero p{max-width:640px;color:#eee8ff;line-height:1.6;margin:0}
+.wrap{max-width:1180px;margin:auto;padding:28px 22px 60px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 24px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d9deea;border-radius:9px;background:white;color:#172033;font:inherit}
+.search{flex:1;min-width:220px}.filter{width:auto;min-width:155px}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 16px}.heading h2{margin:0;font-size:23px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:18px}
+.product{background:var(--card);border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 5px 18px #1a25400a;display:flex;flex-direction:column}
+.product img{width:100%;height:185px;object-fit:contain;background:#fff;padding:12px}.product .body{padding:15px;display:flex;flex-direction:column;gap:8px;flex:1}
+.platform{font-size:11px;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:.7px}
+.product h3{font-size:16px;margin:0;line-height:1.35}.price{font-size:20px;font-weight:900}.desc{font-size:13px;color:var(--muted);line-height:1.45}
+.product .buy{margin-top:auto;text-align:center;background:#16a36a}.empty{padding:40px;text-align:center;color:var(--muted);background:white;border:1px dashed #cbd2e1;border-radius:14px}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:20px;margin:20px 0;box-shadow:0 5px 18px #1a254008}
+.panel h2{margin:0 0 15px}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:13px;font-weight:700;margin:0 0 6px}.field.full{grid-column:1/-1}
+.adminrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.small{font-size:12px;color:var(--muted);line-height:1.5}
+.hidden{display:none!important}.status{padding:10px 12px;border-radius:9px;background:#fff7df;color:#795900;font-size:13px;margin:12px 0}
+footer{text-align:center;padding:24px;color:var(--muted);font-size:13px}
+@media(max-width:620px){.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero{padding-top:40px}.heading{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Family <span>Deals</span></div>
+  <nav><button class="secondary" onclick="scrollToProducts()">Browse deals</button><button class="light" onclick="openAdmin()">Admin login</button></nav>
+</header>
+<section class="hero">
+  <h1>Good finds. Great deals.</h1>
+  <p>Discover useful products from different shopping platforms in one place. Check the seller's page for the latest price and availability.</p>
+</section>
+<main class="wrap">
+  <div class="heading" id="productHeading"><h2>Featured products</h2><span class="small" id="count">0 products</span></div>
+  <div class="toolbar">
+    <input class="search" id="search" placeholder="Search products…" oninput="renderProducts()">
+    <select class="filter" id="platformFilter" onchange="renderProducts()"><option value="">All platforms</option></select>
+    <select class="filter" id="sort" onchange="renderProducts()"><option value="new">Newest first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select>
+  </div>
+  <div class="grid" id="products"></div>
+  <div class="empty hidden" id="empty">No products yet. The website owner can add products from Admin login.</div>
+
+  <section class="panel hidden" id="adminPanel">
+    <div class="adminrow"><h2>Admin dashboard</h2><button class="danger" onclick="logout()">Log out</button></div>
+    <p class="small">Add products, upload product photos from your laptop, and paste your own approved affiliate tracking link. Your product list is saved in this browser on this device.</p>
+    <div class="status">Demo version: this is a local website. The admin passcode is only a basic screen lock, not secure account authentication. Product changes are not automatically published online or synced to other devices.</div>
+    <form id="productForm" class="formgrid">
+      <div class="field"><label for="pname">Product name *</label><input id="pname" required maxlength="100" placeholder="e.g. Wireless headphones"></div>
+      <div class="field"><label for="pprice">Price (₹)</label><input id="pprice" type="number" min="0" step="0.01" placeholder="e.g. 999"></div>
+      <div class="field"><label for="pplatform">Shopping platform *</label><select id="pplatform" required><option value="">Choose platform</option><option>Amazon</option><option>Flipkart</option><option>Meesho</option><option>Myntra</option><option>AJIO</option><option>Croma</option><option>Other</option></select></div>
+      <div class="field"><label for="pimagefile">Upload product photo</label><input id="pimagefile" type="file" accept="image/*"><div class="small">Choose a photo from your laptop (max 2 MB).</div><img id="photoPreview" class="hidden" alt="Selected product photo preview" style="max-width:150px;max-height:120px;object-fit:contain;margin-top:8px;border-radius:8px;border:1px solid #ddd"></div>
+      <div class="field full"><label for="plink">Your affiliate link *</label><input id="plink" type="url" required placeholder="https://…"></div>
+      <div class="field full"><label for="pdesc">Short description</label><textarea id="pdesc" rows="2" maxlength="220" placeholder="A short product detail"></textarea></div>
+      <div class="field full"><button type="submit">＋ Add product</button></div>
+    </form>
+    <h3>Your product list</h3><div id="adminList" class="small">No products added.</div>
+  </section>
+  <section class="panel hidden" id="loginPanel">
+    <h2>Admin login</h2>
+    <p class="small">First time? Create a passcode for this browser. If you clear browser data, this local demo's passcode and products may be lost.</p>
+    <form id="loginForm">
+      <div class="field"><label for="passcode">Admin passcode</label><input id="passcode" type="password" required minlength="4" placeholder="Enter or create a passcode"></div>
+      <button type="submit" id="loginButton">Continue</button>
+      <button type="button" class="secondary" onclick="closeLogin()">Cancel</button>
+      <p class="small" id="loginMessage"></p>
+    </form>
+  </section>
+  <p class="small">Disclosure: Family Deals may earn a commission when you buy through qualifying affiliate links, at no extra cost to you. Prices and stock can change on the shopping platform.</p>
+</main>
+<footer>© 2026 Family Deals · Discover products from multiple stores</footer>
+<script>
+const STORE='familyDealsProducts_v1', PASS='familyDealsPass_v1';
+const $=id=>document.getElementById(id);
+let products=loadProducts(), loggedIn=false;
+function loadProducts(){try{return JSON.parse(localStorage.getItem(STORE)||'[]')}catch(e){return []}}
+function save(){localStorage.setItem(STORE,JSON.stringify(products))}
+function scrollToProducts(){$('productHeading').scrollIntoView({behavior:'smooth'})}
+function safeUrl(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''}catch(e){return ''}}
+function renderProducts(){
+  const q=$('search').value.toLowerCase(), platform=$('platformFilter').value, sort=$('sort').value;
+  let list=products.filter(p=>(p.name+' '+p.desc+' '+p.platform).toLowerCase().includes(q)&&(!platform||p.platform===platform));
+  if(sort==='low')list.sort((a,b)=>(a.price||0)-(b.price||0));
+  else if(sort==='high')list.sort((a,b)=>(b.price||0)-(a.price||0));
+  else list.sort((a,b)=>b.created-a.created);
+  $('count').textContent=list.length+' product'+(list.length===1?'':'s');
+  $('products').innerHTML=list.map(p=>`<article class="product">
+    <img src="${escapeHtml(p.image||'')}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'">
+    <div class="body"><div class="platform">${escapeHtml(p.platform)}</div><h3>${escapeHtml(p.name)}</h3>
+    ${p.price!==null&&p.price!==''?`<div class="price">₹${Number(p.price).toLocaleString('en-IN')}</div>`:''}
+    ${p.desc?`<div class="desc">${escapeHtml(p.desc)}</div>`:''}
+    <a class="btn buy" href="${escapeHtml(p.link)}" target="_blank" rel="nofollow sponsored noopener">View deal ↗</a></div></article>`).join('');
+  $('empty').classList.toggle('hidden',list.length!==0);
+  const platforms=[...new Set(products.map(p=>p.platform))].sort();
+  $('platformFilter').innerHTML='<option value="">All platforms</option>'+platforms.map(x=>`<option>${escapeHtml(x)}</option>`).join('');
+  if(platform&&!platforms.includes(platform))$('platformFilter').value='';
+  if(loggedIn)renderAdminList();
+}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openAdmin(){if(loggedIn){$('adminPanel').classList.remove('hidden');$('adminPanel').scrollIntoView({behavior:'smooth'});return}$('loginPanel').classList.remove('hidden');$('loginPanel').scrollIntoView({behavior:'smooth'});$('loginMessage').textContent=localStorage.getItem(PASS)?'Enter your admin passcode.':'Create your admin passcode.'}
+function closeLogin(){$('loginPanel').classList.add('hidden')}
+$('loginForm').addEventListener('submit',e=>{
+  e.preventDefault();const entered=$('passcode').value, saved=localStorage.getItem(PASS);
+  if(!saved){localStorage.setItem(PASS,entered);loggedIn=true;}
+  else if(entered===saved){loggedIn=true;}
+  else{$('loginMessage').textContent='Incorrect passcode. Try again.';return}
+  $('passcode').value='';closeLogin();$('adminPanel').classList.remove('hidden');renderAdminList();$('adminPanel').scrollIntoView({behavior:'smooth'});
+});
+function logout(){loggedIn=false;$('adminPanel').classList.add('hidden')}
+$('pimagefile').addEventListener('change',()=>{
+  const file=$('pimagefile').files[0], preview=$('photoPreview');
+  if(!file){preview.src='';preview.classList.add('hidden');return}
+  if(!file.type.startsWith('image/')){alert('Please choose an image file.');$('pimagefile').value='';return}
+  if(file.size>2*1024*1024){alert('Please choose an image smaller than 2 MB.');$('pimagefile').value='';return}
+  const reader=new FileReader();
+  reader.onload=()=>{preview.src=reader.result;preview.classList.remove('hidden')};
+  reader.readAsDataURL(file);
+});
+$('productForm').addEventListener('submit',e=>{
+  e.preventDefault();if(!loggedIn)return;
+  const link=safeUrl($('plink').value), file=$('pimagefile').files[0];
+  if(!link){alert('Please enter a valid http or https affiliate link.');return}
+  const addProduct=image=>{
+    products.unshift({id:Date.now(),name:$('pname').value.trim(),price:$('pprice').value,platform:$('pplatform').value,image:image||'',link,desc:$('pdesc').value.trim(),created:Date.now()});
+    try{save()}catch(err){products.shift();alert('Browser storage is full. Try a smaller photo or delete some products.');return}
+    $('productForm').reset();$('photoPreview').src='';$('photoPreview').classList.add('hidden');renderProducts();renderAdminList();
+  };
+  if(file){
+    if(!file.type.startsWith('image/')||file.size>2*1024*1024){alert('Please choose an image smaller than 2 MB.');return}
+    const reader=new FileReader();reader.onload=()=>addProduct(reader.result);reader.readAsDataURL(file);
+  }else addProduct('');
+});
+function renderAdminList(){
+  $('adminList').innerHTML=products.length?products.map(p=>`<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid #eee;padding:10px 0"><span><b>${escapeHtml(p.name)}</b> · ${escapeHtml(p.platform)}</span><button class="danger" onclick="deleteProduct(${p.id})">Delete</button></div>`).join(''):'No products added.';
+}
+function deleteProduct(id){if(confirm('Delete this product?')){products=products.filter(p=>p.id!==id);save();renderProducts();renderAdminList()}}
+renderProducts();
+</script>
+</body></html>
